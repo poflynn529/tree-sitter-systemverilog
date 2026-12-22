@@ -5463,7 +5463,7 @@ module.exports = grammar({
     ['constraint_set', 'empty_unpacked_array_concatenation'],
 
 
-    // Set the one higher in the syntax tree: _incomplete_class_scoped_type
+    // Prefer an incomplete class type over class_type, but leave package_scope unordered.
     //
     // 'typedef'  _identifier  •  '::'  …
     // 1:  'typedef'  (class_type  _identifier  •  class_type_repeat1)                                     (precedence: 'class_type')
@@ -5471,7 +5471,7 @@ module.exports = grammar({
     // 3:  'typedef'  (_incomplete_class_scoped_type  _identifier  •  '::'  _type_identifier_or_class_type)  (precedence: '_incomplete_class_scoped_type')
     // 4:  'typedef'  (package_scope  _identifier  •  '::')                                                (precedence: 'package_scope')
     ['_incomplete_class_scoped_type', 'class_type'],
-    ['_incomplete_class_scoped_type', 'package_scope'],
+    ['package_scope'],
 
 
     // Make class_type include LHS of the ::
@@ -6273,6 +6273,9 @@ module.exports = grammar({
     [$.constant_primary, $.hierarchical_identifier],
     [$.constant_primary, $.net_lvalue, $.hierarchical_identifier],
     [$.data_type, $.constant_primary, $.hierarchical_identifier],
+
+    // Keep package and class interpretations of pkg::T until a packed dimension resolves the type.
+    [$.class_type, $._incomplete_class_scoped_type, $.package_scope],
 
     // Allow conditional compilation on constraint blocks (#67), with the macro also reached
     // through $.hierarchical_identifier and $.constant_primary
