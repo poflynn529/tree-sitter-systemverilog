@@ -4082,7 +4082,15 @@ const rules = {
   // LRM A.8.4: bit_select is a single [expression] index.
   // Repetition is handled by select/nonrange_select, so that a trailing
   // part-select range stays a sibling of the bit-select.
-  bit_select: $ => seq('[', $.expression, ']'),
+  // Keep later indexes on the expression path to preserve chained select trees.
+  _subsequent_index: $ => seq('[', $.expression, ']'),
+
+  // A deep member chain may leave only the constant-expression parse viable.
+  // Rank this fallback below the ordinary select alternatives (-1 and -2).
+  bit_select: $ => choice(
+    seq('[', $.expression, ']'),
+    prec.dynamic(-10, seq('[', $.constant_expression, ']'))
+  ),
 
   // Modified to avoid matching empty string
   // Dynamic precedences are set so that indexes are set to belong to $.hierarchical_identifier rather than to $.select.
@@ -4095,7 +4103,7 @@ const rules = {
       optseq('[', $._part_select_range, ']')
     )),
     prec.dynamic(-1, seq(
-      repeat1($.bit_select),
+      $.bit_select, repeat(alias($._subsequent_index, $.bit_select)),
       optseq('[', $._part_select_range, ']')
     )),
     prec.dynamic(0, seq('[', $._part_select_range, ']'))
@@ -6296,6 +6304,9 @@ module.exports = grammar({
 
     // Out of LRM(#100): keep both tf_call and lvalue_tf_call alive until the next token
     [$.tf_call, $._lvalue_tf_call_parens],
+
+    // A constant index can belong to a hierarchical path or a select on the final identifier.
+    [$.bit_select, $.constant_bit_select],
   ],
 
 });
