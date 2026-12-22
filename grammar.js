@@ -1197,7 +1197,9 @@ const rules = {
   ),
 
   // Only calls with parentheses, so that a bare identifier stays a $.hierarchical_identifier
-  _casting_tf_call: $ => seq($.hierarchical_identifier, '(', optional($.list_of_arguments), ')'),
+  _casting_tf_call: $ => prec.right('tf_call', seq(
+    $.ps_or_hierarchical_tf_identifier, '(', optional($.list_of_arguments), ')'
+  )),
 
   data_type: $ => prec('data_type', choice(
     seq($.integer_vector_type, optional($._signing), repeat($.packed_dimension)),
@@ -6285,6 +6287,9 @@ module.exports = grammar({
     [$.expression, $.hierarchical_identifier, $._directives],
     [$._method_call_root, $.hierarchical_identifier, $._directives],
     [$.primary_literal, $._directives],
+
+    // A package-qualified call can be a constant primary or a cast width until the apostrophe.
+    [$._casting_tf_call, $.tf_call, $.constant_primary],
 
     // Allow compiler directives around block item declarations (#99): a declaration
     // wrapped in `ifdef/`endif can also be read as a statement, so keep both
